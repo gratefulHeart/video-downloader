@@ -1,0 +1,13 @@
+{
+  "name": "video-downloader-api",
+  "version": "1.0.0",
+  "description": "视频下载解析API - 支持抖音、视频号、小红书等",
+  "main": "api/resolve.js",
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "vercel dev"
+  },
+  "dependencies": {
+    "vercel": "^32.0.0"
+  }
+}

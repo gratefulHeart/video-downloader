@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频下载器 - 抖音/视频号/小红书无水印下载</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 60px 20px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle { color: #a0a0a0; margin-bottom: 40px; }
+
+        .input-box {
+            background: rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            margin-bottom: 15px;
+        }
+
+        input:focus { border-color: #00d2ff; }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover { transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .loading {
+            display: none;
+            padding: 20px;
+        }
+
+        .loading.show { display: block; }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top-color: #00d2ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .result {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            text-align: left;
+        }
+
+        .result.show { display: block; }
+
+        .result img {
+            max-width: 100%;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .result h3 { margin-bottom: 10px; }
+
+        .result p { color: #888; font-size: 0.9rem; margin-bottom: 15px; }
+
+        .download-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+            color: #fff;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .error {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,82,82,0.2);
+            border: 1px solid rgba(255,82,82,0.3);
+            border-radius: 8px;
+            color: #ff6b6b;
+            text-align: left;
+        }
+
+        .error.show { display: block; }
+
+        .platforms { margin-top: 40px; }
+        .platforms h3 { margin-bottom: 20px; }
+        
+        .platform-list {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .platform-tag {
+            padding: 8px 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+
+        .tips {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            text-align: left;
+        }
+
+        .tips h4 { color: #00d2ff; margin-bottom: 10px; }
+        .tips ul { list-style: none; color: #a0a0a0; font-size: 0.9rem; }
+        .tips li { margin-bottom: 8px; padding-left: 15px; position: relative; }
+        .tips li::before { content: '•'; position: absolute; left: 0; color: #00d2ff; }
+
+        .footer {
+            margin-top: 40px;
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        .footer a { color: #00d2ff; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📥 视频下载器</h1>
+        <p class="subtitle">支持抖音、视频号、小红书、B站无水印下载</p>
+
+        <div class="input-box">
+            <input type="text" id="videoUrl" placeholder="请粘贴视频链接..." />
+            <button class="btn" onclick="parseVideo()" id="parseBtn">🔍 解析并下载</button>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>正在解析视频，请稍候...</p>
+            </div>
+
+            <div class="error" id="error"></div>
+
+            <div class="result" id="result">
+                <img id="cover" src="" alt="封面" crossorigin="anonymous" />
+                <h3 id="title"></h3>
+                <p>作者: <span id="author"></span></p>
+                <a id="downloadBtn" class="download-btn" target="_blank">⬇️ 下载视频</a>
+                <button class="btn btn-secondary" onclick="copyUrl()">📋 复制链接</button>
+            </div>
+        </div>
+
+        <div class="tips">
+            <h4>💡 使用说明</h4>
+            <ul>
+                <li>复制抖音/视频号/小红书等视频链接</li>
+                <li>点击"解析并下载"按钮</li>
+                <li>等待解析完成后点击下载</li>
+            </ul>
+        </div>
+
+        <div class="platforms">
+            <h3>支持的平台</h3>
+            <div class="platform-list">
+                <span class="platform-tag">📱 抖音</span>
+                <span class="platform-tag">💬 视频号</span>
+                <span class="platform-tag">🎵 TikTok</span>
+                <span class="platform-tag">📺 快手</span>
+                <span class="platform-tag">🎬 小红书</span>
+                <span class="platform-tag">📺 B站</span>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Powered by Vercel API</p>
+        </div>
+    </div>
+
+    <script>
+        // ⚠️ 部署后替换为你的 Vercel 域名
+        // 例如: https://your-project.vercel.app/api/resolve
+        const API_BASE = 'https://your-project.vercel.app/api/resolve';
+
+        let currentVideoUrl = '';
+
+        async function parseVideo() {
+            const url = document.getElementById('videoUrl').value.trim();
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            const error = document.getElementById('error');
+            const parseBtn = document.getElementById('parseBtn');
+
+            if (!url) {
+                showError('请输入视频链接');
+                return;
+            }
+
+            loading.classList.add('show');
+            result.classList.remove('show');
+            error.classList.remove('show');
+            parseBtn.disabled = true;
+
+            try {
+                const response = await fetch(API_BASE + '?url=' + encodeURIComponent(url));
+                const data = await response.json();
+
+                if (data.code === 200 && data.data) {
+                    showResult(data.data);
+                } else {
+                    showError(data.message || '解析失败，请重试');
+                }
+            } catch (e) {
+                showError('解析失败: ' + e.message + '\n\n请确保已部署 Vercel API');
+            } finally {
+                loading.classList.remove('show');
+                parseBtn.disabled = false;
+            }
+        }
+
+        function showResult(data) {
+            const result = document.getElementById('result');
+            const cover = document.getElementById('cover');
+            const title = document.getElementById('title');
+            const author = document.getElementById('author');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            // 解析数据
+            const videoData = data.data || data;
+            const videoUrl = videoData.url || videoData.video_url || videoData.play_addr?.url || '';
+            const coverUrl = videoData.cover || videoData.thumbnail || '';
+            const titleText = videoData.title || videoData.desc || '视频';
+            const authorText = videoData.author?.name || videoData.nickname || '';
+
+            if (videoUrl) {
+                currentVideoUrl = videoUrl;
+                cover.src = coverUrl;
+                cover.style.display = coverUrl ? 'block' : 'none';
+                title.textContent = titleText;
+                author.textContent = authorText;
+                downloadBtn.href = videoUrl;
+                result.classList.add('show');
+            } else {
+                showError('未找到视频地址');
+            }
+        }
+
+        function showError(msg) {
+            const error = document.getElementById('error');
+            error.textContent = msg;
+            error.classList.add('show');
+        }
+
+        function copyUrl() {
+            if (currentVideoUrl) {
+                navigator.clipboard.writeText(currentVideoUrl).then(() => {
+                    alert('链接已复制!');
+                }).catch(() => {
+                    prompt('复制以下链接:', currentVideoUrl);
+                });
+            }
+        }
+
+        document.getElementById('videoUrl').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') parseVideo();
+        });
+    </script>
+</body>
+</html>
